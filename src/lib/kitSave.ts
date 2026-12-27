@@ -1,6 +1,8 @@
 /**
  * editor-kit saves into the last note the app streamed, even one sent as
- * metadata only, before its text is on screen. These are its private fields.
+ * metadata only, before its text is on screen. And its component-relay sends
+ * a pending note when the app switches to another, but keeps it queued, to go
+ * out again with the next save. These are their private fields.
  */
 export interface KitNote {
   uuid: string;
@@ -9,6 +11,7 @@ export interface KitNote {
 
 interface KitInternals {
   note?: KitNote;
+  componentRelay?: { pendingSaveTimeout?: unknown; pendingSaveItems?: unknown[] };
 }
 
 /**
@@ -22,6 +25,9 @@ export function saveToShownNote(
   save: () => void
 ): KitNote | undefined {
   const kit = editorKit as KitInternals;
+  const relay = kit.componentRelay;
+  // With no save waiting, whatever is queued has already been sent.
+  if (relay && !relay.pendingSaveTimeout) relay.pendingSaveItems = [];
   const latest = kit.note;
   // Of the same note, the latest item is kept: it has the newer metadata.
   const target = shown && latest && latest.uuid !== shown.uuid ? shown : latest;

@@ -74,3 +74,13 @@ it('saves an edit into the note on screen, not into the one being opened', async
   expect(saves().flat()).toContain('B: B edited');
   expect(saves().flat()).not.toContain('B: A edited');
 });
+
+it('does not send a note again after switching away from it', async () => {
+  const { open, edit, saves, wait } = await connect();
+  await open('A');
+  edit('A edited');
+  await open('B');
+  edit('B edited');
+  wait();
+  expect(saves()).toEqual([['A: A edited'], ['B: B edited']]);
+});
