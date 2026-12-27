@@ -6,6 +6,7 @@ import { HttpFile, parseHttpFile, setActiveEnvironment } from '../lib/parser';
 import { httpPreview } from '../lib/preview';
 import { EchoGuard } from '../lib/echoGuard';
 import { setPreferenceStore } from '../lib/layout';
+import { saveToShownNote, type KitNote } from '../lib/kitSave';
 import './Editor.css';
 import EditorInternal from './EditorInternal';
 import ErrorBoundary from './ErrorBoundary';
@@ -55,6 +56,9 @@ export default class Editor extends React.Component<Record<string, never>, Edito
   /** The note EditorKit last streamed; setEditorRawText does not carry the id */
   noteUuid?: string;
 
+  /** That note itself, which saves go to */
+  shownNote?: KitNote;
+
   /** The note whose text is shown; streamed text of another one is a switch */
   shownNoteUuid?: string;
 
@@ -73,6 +77,7 @@ export default class Editor extends React.Component<Record<string, never>, Edito
     const delegate: EditorKitDelegate = {
       onNoteValueChange: async (note) => {
         this.noteUuid = note.uuid;
+        this.shownNote = note;
       },
       setEditorRawText: (text: string) => {
         // A late echo of an earlier save would undo what was typed since.
@@ -132,7 +137,9 @@ export default class Editor extends React.Component<Record<string, never>, Edito
      * so we need to catch the error
      */
     try {
-      this.editorKit.onEditorValueChanged(text);
+      this.shownNote = saveToShownNote(this.editorKit, this.shownNote, text, () =>
+        this.editorKit.onEditorValueChanged(text)
+      );
       if (this.state.saveFailed) {
         this.setState({ saveFailed: false });
       }
