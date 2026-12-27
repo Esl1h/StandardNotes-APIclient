@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] - 2026-12-27
+
+### Fixed
+
+- Save an edit into the note on screen
+- Do not resend a note after switching
+
+### Documentation
+
+- Explain how to verify the release tags
+- Add a governance page
+- Describe the architecture
+- State security requirements and assurance
+- Add a quick start, roadmap and achievements
+- Tighten the coding and test policy
+
 ## [1.0.3] - 2026-11-19
 
 ### Fixed
