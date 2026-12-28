@@ -2,7 +2,7 @@
 
 The app bundles dependencies which contain the following licenses:
 
-## @codemirror/commands - 6.11.1 (MIT)
+## @codemirror/commands - 6.11.2 (MIT)
 
 MIT License
 
@@ -98,7 +98,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-## @codemirror/view - 6.43.13 (MIT)
+## @codemirror/view - 6.44.5 (MIT)
 
 MIT License
 
