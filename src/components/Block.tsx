@@ -298,6 +298,9 @@ class Block extends React.Component<BlockProperties, BlockDriverState> {
         {ignoredHeaders.length > 0 && (
           <div className="warning">Browsers ignore these headers: {ignoredHeaders.join(', ')}</div>
         )}
+        {request.body !== undefined && /^(?:GET|HEAD)$/.test(request.method) && (
+          <div className="warning">Browsers send no body with {request.method}</div>
+        )}
         {unresolved.length > 0 && (
           <div className="warning">Unresolved variables: {unresolved.join(', ')}</div>
         )}

@@ -1,8 +1,8 @@
 /** How long a save can come back from the app as a stale echo. */
 const ECHO_WINDOW_MS = 10000;
-/** A ceiling on the remembered saves so a stream of saves cannot grow it
- * without bound; the oldest echoes are the least likely to still arrive. */
-const MAX_SAVES = 50;
+/** A ceiling on the remembered saves, far above what typing fills in the
+ * window, so a pathological stream of saves cannot grow it without bound. */
+const MAX_SAVES = 500;
 
 /** Two independent 32-bit FNV-1a passes, about 64 bits to tell saves apart. */
 function fingerprint(text: string): string {

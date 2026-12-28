@@ -52,6 +52,15 @@ describe('EchoGuard', () => {
     expect(guard.isStaleEcho('n1', '1', '11')).toBe(true);
   });
 
+  it('remembers a save through ten seconds of fast typing', () => {
+    guard.recordSave('0');
+    for (let index = 1; index <= 150; index++) {
+      t += 60;
+      guard.recordSave(String(index));
+    }
+    expect(guard.isStaleEcho('n1', '0', '150')).toBe(true);
+  });
+
   it('forgets a save once the window has passed, even with later saves', () => {
     guard.recordSave('1');
     t = ECHO_WINDOW_MS / 2;
@@ -61,11 +70,11 @@ describe('EchoGuard', () => {
     expect(guard.isStaleEcho('n1', '2', '3')).toBe(true);
   });
   it('keeps only the most recent saves, so memory stays bounded', () => {
-    for (let index = 1; index <= 60; index++) {
+    for (let index = 1; index <= 510; index++) {
       guard.recordSave(`save ${index}`);
     }
-    expect(guard.isStaleEcho('n1', 'save 1', 'save 60')).toBe(false);
-    expect(guard.isStaleEcho('n1', 'save 11', 'save 60')).toBe(true);
+    expect(guard.isStaleEcho('n1', 'save 1', 'save 510')).toBe(false);
+    expect(guard.isStaleEcho('n1', 'save 11', 'save 510')).toBe(true);
   });
 
   it('does not take a different text of the same length for an echo', () => {

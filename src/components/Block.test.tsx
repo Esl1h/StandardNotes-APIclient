@@ -187,6 +187,17 @@ describe('Block', () => {
     expect(screen.getByText(/Browsers ignore these headers: Host, Cookie/)).toBeInTheDocument();
   });
 
+  it('warns about a body the browser will not send', () => {
+    const block = (method: string) => (
+      <Block request={{ ...request, method, body: 'x' }} active={false} onSelect={() => {}} />
+    );
+    const { rerender } = render(block('GET'));
+    expect(screen.getByText(/Browsers send no body with GET/)).toBeInTheDocument();
+
+    rerender(block('POST'));
+    expect(screen.queryByText(/Browsers send no body/)).not.toBeInTheDocument();
+  });
+
   it('warns about variables that were not declared', () => {
     render(
       <Block

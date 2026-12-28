@@ -52,9 +52,17 @@ interface HttpFile {
   environment: string | null;
 }
 
+// One piece of a url: a {{reference}}, which may hold spaces, or any other
+// character. The lookahead leaves one way to read a reference: with two, a
+// line of many that does not match would take exponential time.
+const URL_PIECE = String.raw`(?:\{\{[^{}]*\}\}|(?!\{\{[^{}]*\}\})\S)`;
+const URL_ONLY = String.raw`https?:\/\/${URL_PIECE}+|\{\{[^}]*\}\}${URL_PIECE}*`;
 // The trailing HTTP version is part of the REST Client and kulala syntax.
-const REQUEST_LINE = /^([A-Za-z]+)\s+(\S+)(?:\s+HTTP\/[\d.]+)?$/;
-const URL_ONLY_LINE = /^(https?:\/\/\S+|\{\{[^}]*\}\}\S*)(?:\s+HTTP\/[\d.]+)?$/;
+const HTTP_VERSION = String.raw`(?:\s+HTTP\/[\d.]+)?`;
+const REQUEST_LINE = new RegExp(`^([A-Za-z]+)\\s+(${URL_PIECE}+)${HTTP_VERSION}$`);
+const URL_ONLY_LINE = new RegExp(`^(${URL_ONLY})${HTTP_VERSION}$`);
+// As CodeMirror splits them, so line indexes agree with the source editor.
+const LINE_BREAK = /\r\n?|\n/;
 const QUERY_CONTINUATION = /^[?&]/;
 const VARIABLE_LINE = /^@([A-Za-z0-9_-]+)(?:\.([A-Za-z0-9_-]+))?\s*=\s*(.*)$/;
 const HEADER_LINE = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/;
@@ -286,14 +294,18 @@ function attachBody(request: HttpRequest, bodyLines: string[]): void {
 /**
  * Parses raw note text into variables and request blocks. Never throws:
  * malformed lines are ignored so that the editor always renders something.
+ * With `resolve` off, the {{variables}} stay as written in the note.
  */
-function parseHttpFile(text: string): HttpFile {
-  return parseLines(text).file;
+function parseHttpFile(text: string, { resolve = true } = {}): HttpFile {
+  return parseLines(text, resolve).file;
 }
 
 /** The parse, plus the index of the @env declaration line (null if none). */
-function parseLines(text: string): { file: HttpFile; environmentLine: number | null } {
-  const lines = text.split('\n');
+function parseLines(
+  text: string,
+  resolve = true
+): { file: HttpFile; environmentLine: number | null } {
+  const lines = text.split(LINE_BREAK);
   // Found by the walk below, so a body line of the same shape, which is
   // payload, never selects or gets rewritten as the environment.
   let environmentLine: number | null = null;
@@ -446,15 +458,17 @@ function parseLines(text: string): { file: HttpFile; environmentLine: number | n
     environmentLine === null
       ? null
       : (lines[environmentLine].match(ENV_DECLARATION_LINE)?.[1] ?? null);
-  const lookup = resolveVariables(variables, activeEnvironment);
+  if (resolve) {
+    const lookup = resolveVariables(variables, activeEnvironment);
 
-  for (const request of requests) {
-    request.url = interpolate(request.url, lookup);
-    for (const name of Object.keys(request.headers)) {
-      request.headers[name] = interpolate(request.headers[name], lookup);
-    }
-    if (request.body !== undefined) {
-      request.body = interpolate(request.body, lookup);
+    for (const request of requests) {
+      request.url = interpolate(request.url, lookup);
+      for (const name of Object.keys(request.headers)) {
+        request.headers[name] = interpolate(request.headers[name], lookup);
+      }
+      if (request.body !== undefined) {
+        request.body = interpolate(request.body, lookup);
+      }
     }
   }
 
@@ -472,7 +486,7 @@ function parseLines(text: string): { file: HttpFile; environmentLine: number | n
 function setActiveEnvironment(text: string, environment: string | null): string {
   const { environmentLine } = parseLines(text);
   if (environmentLine !== null) {
-    const lines = text.split('\n');
+    const lines = text.split(LINE_BREAK);
     if (environment) {
       lines[environmentLine] = `@env = ${environment}`;
     } else {
@@ -491,4 +505,7 @@ export {
   interpolate,
   unresolvedVariables,
   CHAIN_REF,
+  URL_PIECE,
+  URL_ONLY,
+  HTTP_VERSION,
 };

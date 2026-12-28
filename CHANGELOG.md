@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.5] - 2026-12-28
+
+### Fixed
+
+- Split requests on Windows line endings
+- Accept spaces inside braces in a url
+- Keep secrets out of Copy OpenAPI
+- Keep large integers exact in responses
+- Ignore late echoes after fast typing
+- Warn about a body GET and HEAD do not send
+
+### Performance
+
+- Drop the note copy kept by each save
+
 ## [1.0.4] - 2026-12-27
 
 ### Fixed

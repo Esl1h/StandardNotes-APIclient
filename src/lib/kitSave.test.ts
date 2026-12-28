@@ -53,7 +53,11 @@ const connect = async () => {
     posted
       .filter((message) => message.action === 'save-items')
       .map((message) => message.data.items.map((item) => `${item.uuid}: ${item.content.text}`));
-  return { open, edit, saves, wait: () => vi.advanceTimersByTime(400) };
+  const kept = () =>
+    (
+      kit as unknown as { componentRelay: { sentMessages: Message[] } }
+    ).componentRelay.sentMessages.filter((message) => message.action === 'save-items');
+  return { open, edit, saves, kept, wait: () => vi.advanceTimersByTime(400) };
 };
 
 afterEach(() => {
@@ -83,4 +87,19 @@ it('does not send a note again after switching away from it', async () => {
   edit('B edited');
   wait();
   expect(saves()).toEqual([['A: A edited'], ['B: B edited']]);
+});
+
+it('keeps no copy of the note from the saves before the last', async () => {
+  const { open, edit, saves, kept, wait } = await connect();
+  await open('A');
+  for (const text of ['one', 'two', 'three']) {
+    edit(text);
+    wait();
+  }
+  expect(saves()).toEqual([['A: one'], ['A: two'], ['A: three']]);
+  expect(kept().map((message) => message.data)).toEqual([
+    {},
+    {},
+    expect.objectContaining({ items: expect.anything() }),
+  ]);
 });

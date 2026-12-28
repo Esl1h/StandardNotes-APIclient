@@ -7,6 +7,10 @@ import {
 } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 import { EditorView } from '@codemirror/view';
+import { HTTP_VERSION, URL_ONLY, URL_PIECE } from './parser';
+
+const METHOD = new RegExp(`^[A-Za-z]+(?=\\s+${URL_PIECE}+${HTTP_VERSION}\\s*$)`);
+const BARE_URL = new RegExp(`^(?:${URL_ONLY})`);
 
 /**
  * Line-oriented highlighter for the .http syntax. State tracks whether the
@@ -132,13 +136,13 @@ const httpStreamParser: StreamParser<HttpState> = {
       }
       // Same shape as the parser's request line, and only before the first
       // request of the block: a later one without `###` is body text.
-      if (state.method === 'idle' && stream.match(/^[A-Za-z]+(?=\s+\S+(?:\s+HTTP\/[\d.]+)?\s*$)/)) {
+      if (state.method === 'idle' && stream.match(METHOD)) {
         state.method = 'headers';
         state.bodyKind = undefined;
         state.inBlockString = false;
         return 'keyword';
       }
-      if (state.method === 'idle' && stream.match(/^(?:https?:\/\/\S+|\{\{[^}]*\}\}\S*)/)) {
+      if (state.method === 'idle' && stream.match(BARE_URL)) {
         state.method = 'headers';
         state.bodyKind = undefined;
         state.inBlockString = false;

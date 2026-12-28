@@ -94,7 +94,7 @@ function EditorInternal(props: EditorInternalInterface) {
   };
 
   const copyOpenApi = async () => {
-    const ok = await copyText(toOpenApi(httpFile));
+    const ok = await copyText(toOpenApi(rawText));
     clearTimeout(openApiCopiedTimer.current);
     setOpenApiCopied(ok);
     openApiCopiedTimer.current = setTimeout(() => setOpenApiCopied(null), COPY_FEEDBACK_MS);
@@ -274,7 +274,7 @@ function EditorInternal(props: EditorInternalInterface) {
             <button
               className="copy-openapi"
               onClick={() => void copyOpenApi()}
-              title="Copy every request in this note as an OpenAPI 3.1 document"
+              title="Copy every request in this note as an OpenAPI 3.1 document (with the variables as written, not their values)"
             >
               {openApiCopied === null ? 'Copy OpenAPI' : openApiCopied ? 'Copied' : 'Copy failed'}
             </button>

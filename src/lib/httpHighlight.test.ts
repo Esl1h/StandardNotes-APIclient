@@ -223,6 +223,11 @@ describe('httpStreamParser follows the parser', () => {
     expect(styles).toContainEqual(['query', 'keyword']);
   });
 
+  it('colors a request line with spaces inside the braces of its url', () => {
+    expect(tokens('GET https://x.y/{{ id }}')).toContainEqual(['GET', 'keyword']);
+    expect(tokens('https://x.y/{{ id }}')).toContainEqual(['https://x.y/{{ id }}', 'url']);
+  });
+
   it('keeps a JSON body plain', () => {
     const styles = tokens('POST https://x.y\nContent-Type: application/json\n\n{"a": "b"}');
 

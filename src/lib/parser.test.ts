@@ -805,3 +805,60 @@ describe('parseHttpFile', () => {
     expect(file.variables.at(-1)?.value).toBe('{{a0}}');
   });
 });
+
+describe('line endings', () => {
+  it('separates requests of a note with Windows line endings', () => {
+    const text = [
+      '@env = dev',
+      '@token.dev = SECRET',
+      '### One',
+      '# @name one',
+      'POST https://a.io/x',
+      'X-A: 1',
+      '',
+      'body',
+      'more',
+      '',
+      '### Two',
+      'GET https://b.io/{{token}}',
+    ];
+    const unix = parseHttpFile(text.join('\n'));
+
+    expect(unix.requests.map((request) => request.body)).toEqual(['body\nmore', undefined]);
+    expect(parseHttpFile(text.join('\r\n'))).toEqual(unix);
+    expect(parseHttpFile(text.join('\r'))).toEqual(unix);
+  });
+
+  it('switches the environment of a note with Windows line endings', () => {
+    const changed = setActiveEnvironment('@env = dev\r\nGET https://a.io\r\n', 'prod');
+
+    expect(parseHttpFile(changed).environment).toBe('prod');
+    expect(parseHttpFile(changed).requests).toHaveLength(1);
+  });
+});
+
+describe('spaces inside the braces of a url', () => {
+  it.each([
+    ['GET https://x.io/{{ id }}', 'https://x.io/7'],
+    ['GET https://x.io/{{ id }}/a HTTP/1.1', 'https://x.io/7/a'],
+    ['https://x.io/{{ id }}?q={{ id }}', 'https://x.io/7?q=7'],
+    ['{{ host }}/{{ id }}', 'https://h/7'],
+    ['GET https://x.io/?n={{$randomInt 1 10}}', 'https://x.io/?n={{$randomInt 1 10}}'],
+  ])('reads %s', (line, url) => {
+    const file = parseHttpFile(`@id = 7\n@host = https://h\n${line}\n`);
+
+    expect(file.requests.map((request) => request.url)).toEqual([url]);
+  });
+
+  it('still refuses text after the url', () => {
+    expect(parseHttpFile('GET https://x.io/{{ id }} and more').requests).toEqual([]);
+  });
+
+  it('refuses a long line of references fast', () => {
+    const startedAt = performance.now();
+    parseHttpFile(`GET ${'{{a}}'.repeat(5000)} and more`);
+    parseHttpFile(`GET ${'{{'.repeat(5000)} and more`);
+
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+});

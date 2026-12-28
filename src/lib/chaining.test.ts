@@ -53,6 +53,18 @@ describe('resolveChaining', () => {
     expect(resolveChaining('{{login.response.body}}')).toBe(okResponse.body);
   });
 
+  it('passes on integers too large for a JavaScript number', () => {
+    recordResponse('big', {
+      ...okResponse,
+      body: '{"id": 9007199254740993, "ids": [12345678901234567890, "a"], "o": {"id": -9007199254740993}}',
+    });
+
+    expect(resolveChaining('{{big.response.body.$.id}}')).toBe('9007199254740993');
+    expect(resolveChaining('{{big.response.body.$.ids}}')).toBe('12345678901234567890,a');
+    expect(resolveChaining('{{big.response.body.$.ids[*]}}')).toBe('12345678901234567890,a');
+    expect(resolveChaining('{{big.response.body.$.o}}')).toBe('{"id":-9007199254740993}');
+  });
+
   it('resolves response headers case-insensitively', () => {
     recordResponse('login', okResponse);
 

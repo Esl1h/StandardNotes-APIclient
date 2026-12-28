@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { toOpenApi } from './openapi';
-import { parseHttpFile } from './parser';
 
 // The exported document is walked freely in these tests; an alias keeps the
 // single lint exception in one place.
@@ -9,7 +8,7 @@ type Json = any;
 
 /** Parses an .http text and exports its OpenAPI document, parsed back. */
 function exported(text: string): Json {
-  return JSON.parse(toOpenApi(parseHttpFile(text)));
+  return JSON.parse(toOpenApi(text));
 }
 
 describe('toOpenApi', () => {
@@ -55,10 +54,36 @@ describe('toOpenApi', () => {
     expect(doc.paths['/cats'].post.requestBody.content['text/plain'].example).toBe('plain body');
   });
 
-  it('keeps an unparsable url as the raw path text', () => {
-    const doc = exported('GET {{host}}/cats\n');
+  it('drops the host, written out or in a variable, and keeps other text', () => {
+    const doc = exported(
+      ['{{host}}/cats?a=1', 'https://{{host}}/dogs', 'https://x.y', '{{url}}']
+        .map((url) => `GET ${url}`)
+        .join('\n###\n')
+    );
 
-    expect(doc.paths['{{host}}/cats'].get).toBeDefined();
+    expect(Object.keys(doc.paths)).toEqual(['/cats', '/dogs', '/', '{{url}}']);
+    expect(doc.paths['/cats'].get.parameters).toEqual([
+      { name: 'a', in: 'query', schema: { type: 'string' } },
+    ]);
+  });
+
+  it('never exports the value of a variable', () => {
+    const text = [
+      '@token = SECRET123',
+      '@url = https://hooks.io/{{token}}',
+      '### Hook',
+      'POST https://x.y/hook/{{token}}?{{token}}=1&k={{token}}',
+      'Authorization: Bearer {{token}}',
+      '',
+      '{"token": "{{token}}"}',
+      '###',
+      'GET {{url}}',
+    ].join('\n');
+
+    expect(toOpenApi(text)).not.toContain('SECRET123');
+    expect(
+      exported(text).paths['/hook/{{token}}'].post.requestBody.content['text/plain'].example
+    ).toBe('{"token": "{{token}}"}');
   });
 
   it('collapses duplicate path and method into the last block', () => {

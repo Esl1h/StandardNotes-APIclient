@@ -184,7 +184,9 @@ GET https://jsonplaceholder.typicode.com/posts/1
   (bash, zsh); pasting into PowerShell or cmd.exe is not covered
 - `Copy OpenAPI` copies every request in the note as an OpenAPI 3.1
   document: one operation per block, with the query string and headers as
-  parameters and the body as an example
+  parameters and the body as an example. The variables stay as written
+  (`{{token}}`), never their values; the host, or a variable in its place, is
+  left out of the path
 - Blocks receive the keyboard focus: `Tab` reaches them, `ArrowUp`/`ArrowDown`
   move between them and `Enter`/`Space` select one, scrolling the source to it
 - `Run all` runs every request in file order, waiting for each one so a

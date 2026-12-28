@@ -31,6 +31,17 @@ describe('evaluateAssert', () => {
     expect(evaluateAssert('body.$.items[0] == 1', response)).toBe(true);
   });
 
+  it('tells apart integers too large for a JavaScript number', () => {
+    const large = { ...response, body: '{"id": 9007199254740993}' };
+    expect(evaluateAssert('body.$.id == 9007199254740993', large)).toBe(true);
+    expect(evaluateAssert('body.$.id == 9007199254740992', large)).toBe(false);
+    expect(evaluateAssert('body.$.id > 9007199254740992', large)).toBe(true);
+  });
+
+  it('does not take a zero for an empty text', () => {
+    expect(evaluateAssert('body.$.n == ""', { ...response, body: '{"n": 0}' })).toBe(false);
+  });
+
   it('compares headers case-insensitively', () => {
     expect(evaluateAssert('headers.x-token == abc', response)).toBe(true);
     expect(evaluateAssert('headers.X-Token == abc', response)).toBe(true);
