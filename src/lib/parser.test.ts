@@ -836,3 +836,29 @@ describe('line endings', () => {
     expect(parseHttpFile(changed).requests).toHaveLength(1);
   });
 });
+
+describe('spaces inside the braces of a url', () => {
+  it.each([
+    ['GET https://x.io/{{ id }}', 'https://x.io/7'],
+    ['GET https://x.io/{{ id }}/a HTTP/1.1', 'https://x.io/7/a'],
+    ['https://x.io/{{ id }}?q={{ id }}', 'https://x.io/7?q=7'],
+    ['{{ host }}/{{ id }}', 'https://h/7'],
+    ['GET https://x.io/?n={{$randomInt 1 10}}', 'https://x.io/?n={{$randomInt 1 10}}'],
+  ])('reads %s', (line, url) => {
+    const file = parseHttpFile(`@id = 7\n@host = https://h\n${line}\n`);
+
+    expect(file.requests.map((request) => request.url)).toEqual([url]);
+  });
+
+  it('still refuses text after the url', () => {
+    expect(parseHttpFile('GET https://x.io/{{ id }} and more').requests).toEqual([]);
+  });
+
+  it('refuses a long line of references fast', () => {
+    const startedAt = performance.now();
+    parseHttpFile(`GET ${'{{a}}'.repeat(5000)} and more`);
+    parseHttpFile(`GET ${'{{'.repeat(5000)} and more`);
+
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+});

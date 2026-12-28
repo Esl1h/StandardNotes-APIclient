@@ -52,9 +52,15 @@ interface HttpFile {
   environment: string | null;
 }
 
+// One piece of a url: a {{reference}}, which may hold spaces, or any other
+// character. The lookahead leaves one way to read a reference: with two, a
+// line of many that does not match would take exponential time.
+const URL_PIECE = String.raw`(?:\{\{[^{}]*\}\}|(?!\{\{[^{}]*\}\})\S)`;
+const URL_ONLY = String.raw`https?:\/\/${URL_PIECE}+|\{\{[^}]*\}\}${URL_PIECE}*`;
 // The trailing HTTP version is part of the REST Client and kulala syntax.
-const REQUEST_LINE = /^([A-Za-z]+)\s+(\S+)(?:\s+HTTP\/[\d.]+)?$/;
-const URL_ONLY_LINE = /^(https?:\/\/\S+|\{\{[^}]*\}\}\S*)(?:\s+HTTP\/[\d.]+)?$/;
+const HTTP_VERSION = String.raw`(?:\s+HTTP\/[\d.]+)?`;
+const REQUEST_LINE = new RegExp(`^([A-Za-z]+)\\s+(${URL_PIECE}+)${HTTP_VERSION}$`);
+const URL_ONLY_LINE = new RegExp(`^(${URL_ONLY})${HTTP_VERSION}$`);
 // As CodeMirror splits them, so line indexes agree with the source editor.
 const LINE_BREAK = /\r\n?|\n/;
 const QUERY_CONTINUATION = /^[?&]/;
@@ -493,4 +499,7 @@ export {
   interpolate,
   unresolvedVariables,
   CHAIN_REF,
+  URL_PIECE,
+  URL_ONLY,
+  HTTP_VERSION,
 };
