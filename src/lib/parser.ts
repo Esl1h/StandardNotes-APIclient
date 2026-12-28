@@ -55,6 +55,8 @@ interface HttpFile {
 // The trailing HTTP version is part of the REST Client and kulala syntax.
 const REQUEST_LINE = /^([A-Za-z]+)\s+(\S+)(?:\s+HTTP\/[\d.]+)?$/;
 const URL_ONLY_LINE = /^(https?:\/\/\S+|\{\{[^}]*\}\}\S*)(?:\s+HTTP\/[\d.]+)?$/;
+// As CodeMirror splits them, so line indexes agree with the source editor.
+const LINE_BREAK = /\r\n?|\n/;
 const QUERY_CONTINUATION = /^[?&]/;
 const VARIABLE_LINE = /^@([A-Za-z0-9_-]+)(?:\.([A-Za-z0-9_-]+))?\s*=\s*(.*)$/;
 const HEADER_LINE = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/;
@@ -293,7 +295,7 @@ function parseHttpFile(text: string): HttpFile {
 
 /** The parse, plus the index of the @env declaration line (null if none). */
 function parseLines(text: string): { file: HttpFile; environmentLine: number | null } {
-  const lines = text.split('\n');
+  const lines = text.split(LINE_BREAK);
   // Found by the walk below, so a body line of the same shape, which is
   // payload, never selects or gets rewritten as the environment.
   let environmentLine: number | null = null;
@@ -472,7 +474,7 @@ function parseLines(text: string): { file: HttpFile; environmentLine: number | n
 function setActiveEnvironment(text: string, environment: string | null): string {
   const { environmentLine } = parseLines(text);
   if (environmentLine !== null) {
-    const lines = text.split('\n');
+    const lines = text.split(LINE_BREAK);
     if (environment) {
       lines[environmentLine] = `@env = ${environment}`;
     } else {

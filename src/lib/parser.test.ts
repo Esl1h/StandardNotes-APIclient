@@ -805,3 +805,34 @@ describe('parseHttpFile', () => {
     expect(file.variables.at(-1)?.value).toBe('{{a0}}');
   });
 });
+
+describe('line endings', () => {
+  it('separates requests of a note with Windows line endings', () => {
+    const text = [
+      '@env = dev',
+      '@token.dev = SECRET',
+      '### One',
+      '# @name one',
+      'POST https://a.io/x',
+      'X-A: 1',
+      '',
+      'body',
+      'more',
+      '',
+      '### Two',
+      'GET https://b.io/{{token}}',
+    ];
+    const unix = parseHttpFile(text.join('\n'));
+
+    expect(unix.requests.map((request) => request.body)).toEqual(['body\nmore', undefined]);
+    expect(parseHttpFile(text.join('\r\n'))).toEqual(unix);
+    expect(parseHttpFile(text.join('\r'))).toEqual(unix);
+  });
+
+  it('switches the environment of a note with Windows line endings', () => {
+    const changed = setActiveEnvironment('@env = dev\r\nGET https://a.io\r\n', 'prod');
+
+    expect(parseHttpFile(changed).environment).toBe('prod');
+    expect(parseHttpFile(changed).requests).toHaveLength(1);
+  });
+});
