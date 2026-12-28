@@ -294,13 +294,17 @@ function attachBody(request: HttpRequest, bodyLines: string[]): void {
 /**
  * Parses raw note text into variables and request blocks. Never throws:
  * malformed lines are ignored so that the editor always renders something.
+ * With `resolve` off, the {{variables}} stay as written in the note.
  */
-function parseHttpFile(text: string): HttpFile {
-  return parseLines(text).file;
+function parseHttpFile(text: string, { resolve = true } = {}): HttpFile {
+  return parseLines(text, resolve).file;
 }
 
 /** The parse, plus the index of the @env declaration line (null if none). */
-function parseLines(text: string): { file: HttpFile; environmentLine: number | null } {
+function parseLines(
+  text: string,
+  resolve = true
+): { file: HttpFile; environmentLine: number | null } {
   const lines = text.split(LINE_BREAK);
   // Found by the walk below, so a body line of the same shape, which is
   // payload, never selects or gets rewritten as the environment.
@@ -454,15 +458,17 @@ function parseLines(text: string): { file: HttpFile; environmentLine: number | n
     environmentLine === null
       ? null
       : (lines[environmentLine].match(ENV_DECLARATION_LINE)?.[1] ?? null);
-  const lookup = resolveVariables(variables, activeEnvironment);
+  if (resolve) {
+    const lookup = resolveVariables(variables, activeEnvironment);
 
-  for (const request of requests) {
-    request.url = interpolate(request.url, lookup);
-    for (const name of Object.keys(request.headers)) {
-      request.headers[name] = interpolate(request.headers[name], lookup);
-    }
-    if (request.body !== undefined) {
-      request.body = interpolate(request.body, lookup);
+    for (const request of requests) {
+      request.url = interpolate(request.url, lookup);
+      for (const name of Object.keys(request.headers)) {
+        request.headers[name] = interpolate(request.headers[name], lookup);
+      }
+      if (request.body !== undefined) {
+        request.body = interpolate(request.body, lookup);
+      }
     }
   }
 

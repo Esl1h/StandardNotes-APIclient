@@ -1,23 +1,22 @@
 /**
  * Renders the whole .http file as an OpenAPI 3.1 document: one operation
  * per request block, with the query string and headers as parameters and
- * the body as an example under its content type. A url that still holds
- * unresolved {{variables}} (or is not an absolute http(s) url) keeps its
- * raw text as the path, since template braces mean nothing to a URL
- * parser. Two blocks with the same path and method collapse into the last
+ * the body as an example under its content type. The {{variables}} stay as
+ * written, since the document is made to be shared and their values may be
+ * secrets. Two blocks with the same path and method collapse into the last
  * one, the way the file itself redefines them.
  */
 
-import { type HttpFile, type HttpRequest } from './parser';
+import { parseHttpFile, type HttpRequest } from './parser';
 
-/** The path part of the request url, or the raw text when it is not one. */
-function pathOf(request: HttpRequest): string {
-  try {
-    const pathname = new URL(request.url).pathname;
-    return pathname === '' ? '/' : pathname;
-  } catch {
-    return request.url;
-  }
+// The scheme and host, or the variable that stands for them before a path.
+const ORIGIN = /^(?:[a-z][a-z\d+.-]*:\/\/[^/]*|\{\{[^{}]*\}\}(?=\/))/i;
+
+/** The path and the query string of a url as written: a URL parser would
+ * escape the braces of a {{variable}}. */
+function splitUrl(url: string): { path: string; query: string } {
+  const [target, query = ''] = url.split('#')[0].split(/\?(.*)/);
+  return { path: target.replace(ORIGIN, '') || '/', query };
 }
 
 /** The content type of a request body, by any letter case, without
@@ -31,12 +30,8 @@ function bodyContentType(request: HttpRequest): string {
 /** The OpenAPI operation object of one request block. */
 function operation(request: HttpRequest): Record<string, unknown> {
   const parameters: Array<Record<string, unknown>> = [];
-  try {
-    for (const name of new Set(new URL(request.url).searchParams.keys())) {
-      parameters.push({ name, in: 'query', schema: { type: 'string' } });
-    }
-  } catch {
-    // Not a parsable url: no query parameters to list.
+  for (const name of new Set(new URLSearchParams(splitUrl(request.url).query).keys())) {
+    parameters.push({ name, in: 'query', schema: { type: 'string' } });
   }
   for (const name of Object.keys(request.headers)) {
     parameters.push({ name, in: 'header', schema: { type: 'string' } });
@@ -57,12 +52,12 @@ function operation(request: HttpRequest): Record<string, unknown> {
 }
 
 /** The whole file as an OpenAPI 3.1 JSON document. */
-function toOpenApi(httpFile: HttpFile): string {
+function toOpenApi(text: string): string {
   // Null-prototype maps: the path and the method come from the note, and
   // a "__proto__" key on a plain object would write to Object.prototype.
   const paths: Record<string, Record<string, unknown>> = Object.create(null);
-  for (const request of httpFile.requests) {
-    const path = pathOf(request);
+  for (const request of parseHttpFile(text, { resolve: false }).requests) {
+    const { path } = splitUrl(request.url);
     paths[path] ??= Object.create(null);
     paths[path][request.method.toLowerCase()] = operation(request);
   }
