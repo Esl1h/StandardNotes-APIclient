@@ -1,3 +1,5 @@
+import { parseExact, unmark } from './exactJson';
+
 /** Pretty prints JSON bodies for display; copy keeps the raw text */
 function prettyPrintBody(body: string): string | null {
   const trimmed = body.trim();
@@ -5,7 +7,7 @@ function prettyPrintBody(body: string): string | null {
     return null;
   }
   try {
-    return JSON.stringify(JSON.parse(trimmed), null, 2);
+    return unmark(JSON.stringify(parseExact(trimmed), null, 2));
   } catch {
     return null;
   }

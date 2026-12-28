@@ -34,23 +34,30 @@ function readLhs(lhs: string, response: HTTPResponse): string | number | undefin
   return headerValue(response, lhs.slice('headers.'.length));
 }
 
-function compare(
-  actual: string | number | undefined,
-  op: '==' | '!=' | '>' | '<' | '>=' | '<=',
-  expected: string
-): boolean {
+type Operator = '==' | '!=' | '>' | '<' | '>=' | '<=';
+
+function compare(actual: string | number | undefined, op: Operator, expected: string): boolean {
   if (actual === undefined) {
     return false;
+  }
+  const integers = [String(actual).trim(), expected.trim()];
+  if (integers.every((text) => /^-?\d+$/.test(text))) {
+    // Exact for ids too large for a number, which would round to equal.
+    return ordered(BigInt(integers[0]), op, BigInt(integers[1]));
   }
   const actualNumber = typeof actual === 'number' ? actual : Number(actual);
   const expectedNumber = Number(expected);
   // Numeric comparison when both sides are numbers (status, ids, counts);
   // text comparison otherwise, so names and tokens are not coerced.
   const numeric =
-    (typeof actual === 'number' || actual.trim() !== '') && Number.isFinite(expectedNumber);
-  const [left, right] = numeric
-    ? [actualNumber, expectedNumber]
-    : [String(actual).trim(), expected.trim()];
+    expected.trim() !== '' &&
+    (typeof actual === 'number' || actual.trim() !== '') &&
+    Number.isFinite(expectedNumber);
+  const [left, right] = numeric ? [actualNumber, expectedNumber] : integers;
+  return ordered(left, op, right);
+}
+
+function ordered<T extends string | number | bigint>(left: T, op: Operator, right: T): boolean {
   switch (op) {
     case '==':
       return left === right;
@@ -93,8 +100,7 @@ function evaluateAssert(source: string, response: HTTPResponse): boolean | null 
   if (!isReadableLhs(lhs)) {
     return null;
   }
-  const op = (compareMatch[2] === '===' ? '==' : compareMatch[2]) as
-    '==' | '!=' | '>' | '<' | '>=' | '<=';
+  const op = (compareMatch[2] === '===' ? '==' : compareMatch[2]) as Operator;
   const expected = compareMatch[3].trim().replace(/^["']|["']$/g, '');
   return compare(readLhs(lhs, response), op, expected);
 }

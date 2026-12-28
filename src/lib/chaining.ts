@@ -8,6 +8,7 @@
  * nothing is ever written back into the note.
  */
 
+import { parseExact, unmark } from './exactJson';
 import { CHAIN_REF, type HttpRequest } from './parser';
 import { type HTTPResponse } from './types';
 
@@ -131,11 +132,12 @@ function bodyPath(source: { body?: string }, path: string): string | undefined {
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(source.body);
+    parsed = parseExact(source.body);
   } catch {
     return undefined;
   }
-  return stringifyValue(getPath(parsed, path));
+  const value = stringifyValue(getPath(parsed, path));
+  return value === undefined ? undefined : unmark(value);
 }
 
 /** A header value, by any letter case; undefined when absent. */

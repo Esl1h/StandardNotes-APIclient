@@ -28,6 +28,14 @@ describe('prettyPrintBody', () => {
     expect(prettyPrintBody('{"broken":')).toBeNull();
   });
 
+  it('keeps integers too large for a JavaScript number', () => {
+    expect(
+      prettyPrintBody('{"id":9007199254740993,"s":"9007199254740993","n":[-12345678901234567890]}')
+    ).toBe(
+      '{\n  "id": 9007199254740993,\n  "s": "9007199254740993",\n  "n": [\n    -12345678901234567890\n  ]\n}'
+    );
+  });
+
   it('handles bodies with leading whitespace', () => {
     expect(prettyPrintBody('\n  {"a": 1}\n')).toBe('{\n  "a": 1\n}');
   });
